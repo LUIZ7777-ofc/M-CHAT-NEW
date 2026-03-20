@@ -1,0 +1,157 @@
+const channels={geral:[{u:'FlowBot',a:'🤖',color:'#7c4dff',bot:true,time:'10:00',embed:{title:'👋 Bem-vindo ao ChatFlow!',desc:'Use /ajuda para ver os comandos.',fields:[{n:'Membros',v:'5 online'},{n:'Prefixo',v:'/'}]}},{u:'GameMaster',a:'🎮',color:'#00e676',time:'10:02',msg:'Fala pessoal!! 🔥',reaction:'🔥 3'},{u:'Você',a:'😎',color:'#7c4dff',time:'10:10',msg:'Boa galera!'}],anuncios:[{u:'FlowBot',a:'🤖',color:'#7c4dff',bot:true,time:'09:00',embed:{title:'📢 ChatFlow v1.0 lançado!',desc:'Nova plataforma com comunidades e bots!',fields:[]}}],'off-topic':[{u:'MusicFan',a:'🎵',color:'#ff6d00',time:'11:00',msg:'Alguém viu o último ep? 😱'}],'bot-commands':[{u:'GameMaster',a:'🎮',color:'#00e676',time:'10:30',msg:'/ajuda'},{u:'FlowBot',a:'🤖',color:'#7c4dff',bot:true,time:'10:30',embed:{title:'📋 Comandos',desc:'/ajuda /ban /kick /mute /play /sorteio',fields:[]}}]};
+let currentChannel='geral';
+let membersVisible=true;
+const avatarColors=['#7c4dff','#00e676','#ff4081','#ff6d00','#00bcd4','#e91e63'];
+
+function renderMessages(ch){
+  const msgs=channels[ch]||[];
+  const c=document.getElementById('messages');
+  c.innerHTML=`<div class="day-sep">${new Date().toLocaleDateString('pt-BR')}</div>`;
+  msgs.forEach(m=>{
+    const d=document.createElement('div');
+    d.className='msg-group';
+    let content='';
+    if(m.msg)content+=`<div class="msg-content">${m.msg.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')}</div>`;
+    if(m.embed)content+=`<div class="msg-embed"><div class="embed-title">${m.embed.title}</div><div class="embed-desc">${m.embed.desc}</div>${m.embed.fields.length?`<div class="embed-fields">${m.embed.fields.map(f=>`<div class="embed-field"><div class="embed-field-name">${f.n}</div><div class="embed-field-val">${f.v}</div></div>`).join('')}</div>`:''}</div>`;
+    if(m.reaction)content+=`<div class="msg-reaction">${m.reaction}</div>`;
+    d.innerHTML=`<div class="msg-header"><div class="msg-avatar" style="background:linear-gradient(135deg,${m.color},${m.color}88)">${m.a}</div><span class="msg-username${m.bot?' bot':''}">${m.u}</span>${m.bot?'<span class="msg-role">BOT</span>':''}<span class="msg-time">${m.time}</span></div>${content}`;
+    c.appendChild(d);
+  });
+  c.scrollTop=c.scrollHeight;
+}
+
+function switchChannel(el,ch,ico){
+  document.querySelectorAll('.ch-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  currentChannel=ch;
+  document.getElementById('active-ch-name').textContent=ch;
+  document.getElementById('active-ch-ico').textContent=ico;
+  document.getElementById('msg-input').placeholder=`Mensagem #${ch}...`;
+  if(!channels[ch])channels[ch]=[{u:'FlowBot',a:'🤖',color:'#7c4dff',bot:true,time:'agora',embed:{title:`👋 Bem-vindo ao #${ch}!`,desc:'Comece a conversar!',fields:[]}}];
+  renderMessages(ch);
+  el.querySelector('.ch-badge')?.remove();
+}
+
+function sendMsg(){
+  const input=document.getElementById('msg-input');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';input.style.height='auto';
+  const now=new Date();
+  const time=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  if(!channels[currentChannel])channels[currentChannel]=[];
+  channels[currentChannel].push({u:'Você',a:'😎',color:'#7c4dff',time,msg:text});
+  if(text.startsWith('/')){
+    setTimeout(()=>{
+      const cmd=text.split(' ')[0].toLowerCase();
+      let embed=null,reply='';
+      if(cmd==='/ajuda')embed={title:'📋 Comandos',desc:'Lista de comandos disponíveis',fields:[{n:'/ban',v:'Banir'},{n:'/kick',v:'Expulsar'},{n:'/play',v:'Música'},{n:'/sorteio',v:'Sorteio'}]};
+      else if(cmd==='/play')embed={title:'🎵 Tocando',desc:text.replace('/play ',''),fields:[{n:'Duração',v:'3:24'}]};
+      else if(cmd==='/sorteio')embed={title:'🎲 Sorteio!',desc:'React com 🎉 para participar',fields:[{n:'Prêmio',v:text.replace('/sorteio ','')||'Surpresa'}]};
+      else reply='❌ Comando desconhecido. Use /ajuda';
+      channels[currentChannel].push({u:'FlowBot',a:'🤖',color:'#7c4dff',bot:true,time,msg:reply,embed});
+      renderMessages(currentChannel);
+    },600);
+  }
+  renderMessages(currentChannel);
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function toggleMembers(){membersVisible=!membersVisible;document.getElementById('members').style.display=membersVisible?'':'none';}
+
+const communityData={home:{name:'💬 Chats',chs:[{n:'geral',i:'💬'},{n:'anuncios',i:'📣'},{n:'off-topic',i:'🌀'},{n:'bot-commands',i:'🤖'}]},gaming:{name:'🎮 Gaming Hub',chs:[{n:'geral',i:'💬'},{n:'roblox',i:'🎮'},{n:'minecraft',i:'⛏️'},{n:'clips',i:'🎬'}]},dev:{name:'💻 Dev',chs:[{n:'geral',i:'💬'},{n:'javascript',i:'🟨'},{n:'python',i:'🐍'},{n:'ajuda',i:'❓'}]},music:{name:'🎵 Music',chs:[{n:'geral',i:'💬'},{n:'recomendacoes',i:'🎵'},{n:'beats',i:'🥁'}]}};
+
+function switchCommunity(id){
+  document.querySelectorAll('.sb-icon').forEach(i=>i.classList.remove('active'));
+  event.target.closest('.sb-icon').classList.add('active');
+  const comm=communityData[id];if(!comm)return;
+  document.getElementById('community-name').textContent=comm.name;
+  document.getElementById('channels-list').innerHTML=`<div class="ch-section"><div class="ch-section-title">📢 Canais</div>${comm.chs.map((c,i)=>`<div class="ch-item${i===0?' active':''}" onclick="switchChannel(this,'${c.n}','${c.i}')"><span class="ch-ico">${c.i}</span>${c.n}</div>`).join('')}</div>`;
+  switchChannel(document.querySelector('.ch-item.active'),comm.chs[0].n,comm.chs[0].i);
+}
+
+function openBotStudio(){
+  document.getElementById('main-chat').classList.add('hide');
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('channels').style.display='none';
+  document.getElementById('bot-studio').innerHTML=buildBotStudio();
+  document.getElementById('bot-studio').classList.add('show');
+}
+function closeBotStudio(){
+  document.getElementById('main-chat').classList.remove('hide');
+  document.getElementById('sidebar').style.display='';
+  document.getElementById('channels').style.display='';
+  document.getElementById('bot-studio').classList.remove('show');
+}
+function buildBotStudio(){
+  return`<div class="studio-header"><button class="hdr-btn" onclick="closeBotStudio()">←</button><h3>🤖 Bot Development Studio</h3></div><div class="studio-body"><div class="studio-sidebar"><h4>Meus Bots</h4><div class="bot-item active"><div class="bot-avatar" style="background:linear-gradient(135deg,#7c4dff,#e040fb)">🤖</div><div class="bot-info"><div class="bot-name">FlowBot</div><div class="bot-status">● Online</div></div></div></div><div class="studio-main"><div class="stat-grid"><div class="stat-card"><div class="stat-num">1,284</div><div class="stat-label">Comandos</div></div><div class="stat-card"><div class="stat-num" style="color:var(--accent2)">7</div><div class="stat-label">Servidores</div></div><div class="stat-card"><div class="stat-num" style="color:var(--accent3)">99.9%</div><div class="stat-label">Uptime</div></div></div><div class="studio-card"><h3>⚡ Comandos</h3><p>Gerencie os comandos</p><div class="command-list"><div class="command-item"><div><div class="cmd-name">/ajuda</div><div class="cmd-desc">Lista de comandos</div></div><div class="cmd-toggle" onclick="this.classList.toggle('off')"></div></div><div class="command-item"><div><div class="cmd-name">/ban</div><div class="cmd-desc">Banir usuário</div></div><div class="cmd-toggle" onclick="this.classList.toggle('off')"></div></div><div class="command-item"><div><div class="cmd-name">/play</div><div class="cmd-desc">Tocar música</div></div><div class="cmd-toggle" onclick="this.classList.toggle('off')"></div></div></div></div><div class="studio-card"><h3>💻 Código</h3><p>Editor do bot</p><div class="code-editor" contenteditable="true"><span class="code-comment">// FlowBot</span>
+<span class="code-kw">const</span> client = <span class="code-kw">new</span> <span class="code-fn">Client</span>();
+client.<span class="code-fn">on</span>(<span class="code-str">'message'</span>, msg => {
+  <span class="code-kw">if</span>(msg.content === <span class="code-str">'/ajuda'</span>)
+    msg.<span class="code-fn">reply</span>(<span class="code-str">'Comandos aqui!'</span>);
+});
+client.<span class="code-fn">login</span>(<span class="code-str">'SEU_TOKEN'</span>);</div><button class="modal-btn" style="margin-top:12px" onclick="toast('🚀 Bot salvo!')">🚀 Salvar Bot</button></div></div></div>`;
+}
+
+function showSettings(){document.getElementById('settings-page').style.display='block';loadSetting('perfil');}
+function closeSettings(){document.getElementById('settings-page').style.display='none';}
+function switchSetting(el,id){document.querySelectorAll('.set-item').forEach(i=>i.classList.remove('active'));el.classList.add('active');loadSetting(id);}
+
+const settingsContent={
+  perfil:`<div class="set-section"><h2>👤 Perfil</h2><p>Suas informações pessoais</p><div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:20px;background:var(--card);border-radius:12px;border:1px solid var(--border)"><div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#7c4dff,#e040fb);display:flex;align-items:center;justify-content:center;font-size:32px">😎</div><div><div style="font-size:18px;font-weight:700">Você</div><div style="font-size:13px;color:var(--muted)">#0001 • Admin</div></div></div><div class="form-group"><label>Nome</label><input class="form-input" value="Você"/></div><div class="form-group"><label>Email</label><input class="form-input" value="voce@email.com" type="email"/></div><button class="modal-btn" onclick="toast('✅ Salvo!')">Salvar</button></div>`,
+  privacidade:`<div class="set-section"><h2>🔒 Privacidade</h2><p>Controle quem pode te ver</p><div class="set-row"><div class="set-row-info"><label>Status online</label><small>Mostrar quando estiver online</small></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="set-row"><div class="set-row-info"><label>Perfil público</label><small>Qualquer um pode ver seu perfil</small></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div></div>`,
+  notificacoes:`<div class="set-section"><h2>🔔 Notificações</h2><p>Como você quer ser notificado</p><div class="set-row"><div class="set-row-info"><label>Menções</label><small>Quando alguém te mencionar</small></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="set-row"><div class="set-row-info"><label>Mensagens diretas</label><small>Novas mensagens diretas</small></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="set-row"><div class="set-row-info"><label>Som</label><small>Tocar som de notificação</small></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div></div>`,
+  aparencia:`<div class="set-section"><h2>🎨 Aparência</h2><p>Personalize o visual</p><div class="set-row"><div class="set-row-info"><label>Tema</label></div><select class="form-input" style="width:140px"><option>🌑 Escuro</option><option>☀️ Claro</option></select></div><div class="set-row"><div class="set-row-info"><label>Cor de destaque</label></div><input type="color" value="#7c4dff" style="width:44px;height:36px;border:none;border-radius:8px;cursor:pointer"/></div><div class="set-row"><div class="set-row-info"><label>Animações</label></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div></div>`,
+  bots:`<div class="set-section"><h2>🤖 Bots Development</h2><p>Acesse o estúdio de bots</p><div style="background:linear-gradient(135deg,rgba(124,77,255,.15),rgba(255,64,129,.15));border:1px solid rgba(124,77,255,.3);border-radius:12px;padding:20px;margin-bottom:20px"><div style="font-size:32px;margin-bottom:8px">🤖</div><div style="font-size:16px;font-weight:700;margin-bottom:4px">Bot Development Studio</div><div style="font-size:13px;color:var(--muted);margin-bottom:12px">Crie e configure bots para suas comunidades.</div><button class="modal-btn" style="width:auto;padding:10px 20px" onclick="closeSettings();openBotStudio()">🚀 Abrir Bot Studio</button></div><div class="set-row"><div class="set-row-info"><label>Modo desenvolvedor</label><small>Mostra IDs e opções avançadas</small></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div></div>`,
+  api:`<div class="set-section"><h2>🔧 API & Webhooks</h2><p>Integre com outras plataformas</p><div class="form-group"><label>API Key</label><div style="display:flex;gap:8px"><input class="form-input" type="password" value="cf_api_xxxxxxxxxxxx" style="flex:1"/><button class="modal-btn" style="width:auto;padding:10px 14px" onclick="toast('📋 Copiado!')">📋</button></div></div><button class="modal-btn" onclick="toast('🔄 Regenerado!')">🔄 Regenerar</button></div>`,
+};
+function loadSetting(id){document.getElementById('settings-main').innerHTML=settingsContent[id]||'<div style="padding:24px;color:var(--muted)">Em breve...</div>';}
+
+function getContacts(){try{return JSON.parse(localStorage.getItem('cf_contacts')||'[]');}catch{return[];}}
+function saveContacts(c){localStorage.setItem('cf_contacts',JSON.stringify(c));}
+function renderContacts(filter=''){
+  const contacts=getContacts();
+  const ul=document.getElementById('contacts-ul');if(!ul)return;
+  const filtered=contacts.filter(c=>c.name.toLowerCase().includes(filter.toLowerCase())||c.num.includes(filter));
+  if(!filtered.length){ul.innerHTML=`<div style="text-align:center;padding:32px;color:var(--muted);font-size:13px"><div style="font-size:40px;margin-bottom:8px">${filter?'🔍':'👥'}</div>${filter?'Nenhum encontrado':'Nenhum contato ainda!'}</div>`;return;}
+  ul.innerHTML=filtered.map((c,i)=>`<div class="contact-item" onclick="showContactDetail(${contacts.indexOf(c)})"><div class="c-avatar" style="background:${avatarColors[i%avatarColors.length]}">${c.emoji||c.name[0].toUpperCase()}</div><div style="flex:1;min-width:0"><div class="c-name">${c.name}</div><div class="c-num">${c.num}</div></div><button class="c-del" onclick="event.stopPropagation();deleteContact(${contacts.indexOf(c)})">🗑️</button></div>`).join('');
+}
+function showContactDetail(i){
+  const c=getContacts()[i];if(!c)return;
+  const color=avatarColors[i%avatarColors.length];
+  document.getElementById('contact-detail').innerHTML=`<div class="cd-avatar" style="background:${color}">${c.emoji||c.name[0].toUpperCase()}</div><div class="cd-name">${c.name}</div><div class="cd-num">📱 ${c.num}</div>${c.email?`<div style="font-size:13px;color:var(--muted)">✉️ ${c.email}</div>`:''}<div class="cd-actions"><button class="cd-btn" onclick="window.open('tel:${c.num}')"><span>📞</span>Ligar</button><button class="cd-btn" onclick="window.open('sms:${c.num}')"><span>💬</span>SMS</button><button class="cd-btn" onclick="window.open('https://wa.me/${c.num.replace(/\D/g,'')}')"><span>📲</span>WhatsApp</button><button class="cd-btn" onclick="deleteContact(${i})" style="color:var(--accent3)"><span>🗑️</span>Deletar</button></div>`;
+}
+function addContact(){
+  const name=document.getElementById('c-name-input').value.trim();
+  const num=document.getElementById('c-num-input').value.trim();
+  const email=document.getElementById('c-email-input').value.trim();
+  if(!name||!num){toast('⚠️ Nome e número obrigatórios!');return;}
+  const contacts=getContacts();contacts.push({name,num,email,emoji:'😀'});saveContacts(contacts);
+  closeModal('add-contact');
+  document.getElementById('c-name-input').value='';
+  document.getElementById('c-num-input').value='';
+  document.getElementById('c-email-input').value='';
+  renderContacts();toast('✅ Contato salvo!');
+}
+function deleteContact(i){if(!confirm('Deletar?'))return;const c=getContacts();c.splice(i,1);saveContacts(c);renderContacts();document.getElementById('contact-detail').innerHTML=`<div style="font-size:64px">👥</div><div style="font-size:16px;font-weight:600">Selecione um contato</div>`;toast('🗑️ Deletado!');}
+function filterContacts(q){renderContacts(q);}
+function showContacts(){
+  document.getElementById('main-chat').classList.add('hide');
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('channels').style.display='none';
+  document.getElementById('contacts-page').innerHTML=`<div class="contacts-header"><button class="hdr-btn" onclick="closeContacts()">←</button><h3>👥 Contatos</h3><button style="background:var(--accent2);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer" onclick="showModal('add-contact')">+ Adicionar</button></div><div class="contacts-body"><div class="contacts-list"><div class="contacts-search"><input placeholder="🔍 Buscar..." oninput="filterContacts(this.value)"/></div><div id="contacts-ul"></div></div><div class="contact-detail" id="contact-detail"><div style="font-size:64px">👥</div><div style="font-size:16px;font-weight:600">Selecione um contato</div><div style="font-size:13px;color:var(--muted)">Ou adicione um novo</div><button class="modal-btn" style="width:auto;padding:10px 24px;margin-top:8px" onclick="showModal('add-contact')">+ Adicionar Contato</button></div></div>`;
+  document.getElementById('contacts-page').classList.add('show');
+  renderContacts();
+}
+function closeContacts(){document.getElementById('contacts-page').classList.remove('show');document.getElementById('main-chat').classList.remove('hide');document.getElementById('sidebar').style.display='';document.getElementById('channels').style.display='';}
+
+function showModal(id){document.getElementById('modal-'+id).classList.add('show');}
+function closeModal(id){document.getElementById('modal-'+id).classList.remove('show');}
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+function createChannel(){const n=document.getElementById('new-ch-name').value.trim();if(!n)return;closeModal('create-channel');toast('✅ Canal #'+n+' criado!');}
+function createCommunity(){const n=document.getElementById('new-comm-name').value.trim();if(!n)return;closeModal('create-community');toast('🌍 '+n+' criada!');}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+renderMessages('geral');
